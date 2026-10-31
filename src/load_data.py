@@ -5,18 +5,27 @@ from mysql.connector import Error
 
 
 def load_data():
-    """Load CSV, clean it, insert into MySQL, and return cleaned DataFrame."""
+    """Load CSV, clean it, insert into MySQL, and return cleaned DataFrame.
+
+    Raises FileNotFoundError if data/dataset.csv is missing and re-raises
+    MySQL errors after printing them, so a failed insert is not silent.
+    """
 
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     file_path = os.path.join(BASE_DIR, "data", "dataset.csv")
 
     # Load CSV
-    df = pd.read_csv(file_path, encoding="ISO-8859-1")
+    try:
+        df = pd.read_csv(file_path, encoding="ISO-8859-1")
+    except FileNotFoundError:
+        raise FileNotFoundError(
+            f"Dataset not found at {file_path}. Download the CSV and save it as data/dataset.csv."
+        ) from None
     print("Original shape:", df.shape)
 
     # Basic cleaning
     df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"], errors="coerce")
-    df = df.dropna(subset=["InvoiceNo", "StockCode", "Quantity", "UnitPrice"])
+    df = df.dropna(subset=["InvoiceNo", "StockCode", "Quantity", "UnitPrice", "InvoiceDate"])
     print("After cleaning shape:", df.shape)
 
     # Insert into MySQL
@@ -51,7 +60,7 @@ def load_data():
             cursor.execute(insert_query, (
                 str(row["InvoiceNo"]),
                 str(row["StockCode"]),
-                str(row["Description"]),
+                str(row["Description"]) if pd.notna(row["Description"]) else None,
                 int(row["Quantity"]),
                 pd.Timestamp(row["InvoiceDate"]).strftime("%Y-%m-%d %H:%M:%S"),
                 float(row["UnitPrice"]),
@@ -64,6 +73,7 @@ def load_data():
 
     except Error as e:
         print("Error:", e)
+        raise
 
     finally:
         if cursor:
@@ -73,3 +83,7 @@ def load_data():
             print("MySQL connection closed.")
 
     return df
+
+
+if __name__ == "__main__":
+    load_data()

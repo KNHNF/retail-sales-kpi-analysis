@@ -28,11 +28,14 @@ src/load_data.py       cleaning, validation, MySQL insert
     |
 src/data_quality.py    automated quality checks
     |
-src/generate_report.py KPI calculation, chart generation
+src/generate_report.py KPI calculation, text report
     |
-outputs/               PNG charts
-reports/               summary report
+reports/               text reports
+
+notebooks/sales_analysis.ipynb  draws the PNG charts in outputs/
 ```
+
+The scripts do not produce the PNG charts. The committed charts come from the notebook.
 
 ---
 
@@ -63,8 +66,10 @@ reports/               summary report
 
 **1. Get the dataset**
 
-Download from Kaggle and place in the `data/` folder:
+Download from Kaggle and save it as `data/dataset.csv`:
 [Online Retail Dataset](https://www.kaggle.com/datasets/ulrikthygepedersen/online-retail-dataset)
+
+The Streamlit dashboard reads `data/online_retail.csv` instead, or an uploaded file. Use the same CSV under both names if you want both.
 
 **2. Create and activate a virtual environment**
 
@@ -82,14 +87,17 @@ pip install -r requirements.txt
 
 **4. Configure MySQL**
 
-Update the connection details in `src/load_data.py`:
+Only `src/load_data.py` needs MySQL. The connection details are hardcoded in that file (host `localhost`, user `root`, empty password, database `sales_db`). Edit them there. The script does not create the database or table. It expects a `sales` table with these columns (types are a suggestion, not tested against a server):
 
-```python
-host = "localhost"
-user = "your_user"
-password = "your_password"
-database = "retail_db"
+```sql
+CREATE TABLE sales (
+    invoice_no VARCHAR(20), stock_code VARCHAR(20), description VARCHAR(255),
+    quantity INT, invoice_date DATETIME, unit_price DECIMAL(10,2),
+    customer_id INT NULL, country VARCHAR(60)
+);
 ```
+
+Re-running the loader inserts the rows again. It does not clear the table.
 
 **5. Run the pipeline**
 
@@ -97,6 +105,17 @@ database = "retail_db"
 python src/load_data.py
 python src/data_quality.py
 python src/generate_report.py
+```
+
+`data_quality.py` and `generate_report.py` read the CSV directly and do not need MySQL. They overwrite the files in `reports/`. If MySQL fails, `load_data.py` prints the error and exits with a traceback.
+
+**Offline example (no MySQL, no Kaggle download)**
+
+`examples/sample_sales.csv` is a small made-up file, not real data. This writes to a temporary folder and leaves `reports/` alone:
+
+```bash
+python src/generate_report.py --csv examples/sample_sales.csv --reports-dir /tmp/kpi_demo
+python src/data_quality.py --csv examples/sample_sales.csv --reports-dir /tmp/kpi_demo
 ```
 
 **6. Run the Streamlit dashboard**
@@ -111,7 +130,7 @@ streamlit run streamlit_app.py
 python -m unittest discover -s tests -v
 ```
 
-The tests use a small in-memory transaction fixture and a mocked MySQL connection. They check the filtering and KPI calculations without the Kaggle dataset, MySQL server or Streamlit dashboard.
+The tests use small in-memory fixtures, a mocked MySQL connection and the sample CSV. They need `pandas` and `mysql-connector-python` installed (the loader imports the connector) but no Kaggle dataset, MySQL server or Streamlit. The Streamlit app and the notebook are not tested.
 
 ---
 
@@ -130,19 +149,23 @@ The tests use a small in-memory transaction fixture and a mocked MySQL connectio
 
 ## Data Quality Checks
 
-The pipeline runs automated checks after loading:
+What each stage actually does:
 
-- Missing CustomerID detection and removal
-- Negative quantity and price filtering
-- Cancellation removal (InvoiceNo starting with C)
-- Duplicate transaction detection
-- Country distribution validation
+- `load_data.py`: drops rows missing InvoiceNo, StockCode, Quantity, UnitPrice or a parseable InvoiceDate. It does not remove missing CustomerID (stored as NULL), negative quantities, bad prices or cancellations.
+- `data_quality.py`: reports missing values per column, duplicate row count, negative quantity count and zero or negative price count. It reports only and changes no data.
+- `generate_report.py`: excludes cancellations (InvoiceNo starting with C), quantities of zero or less and prices of zero or less. It does not drop missing CustomerID or duplicate rows.
+- `streamlit_app.py`: additionally drops rows with missing CustomerID, and parses dates day first.
+
+There is no country distribution check.
 
 ---
 
 ## Limitations
 
 - Dataset is historical (2010-2011)
+- The "Key Results" figures above were not re-derived in this review and depend on which cleaning stage is used (see Data Quality Checks)
+- The dashboard link and Python 3.10 support were not checked here (CI runs Python 3.11)
+- No logging, no table creation, no de-duplication on reload
 - No customer-level segmentation or cohort analysis
 - No product category hierarchy
 - No currency conversion
@@ -154,7 +177,7 @@ The pipeline runs automated checks after loading:
 
 - SQL-based aggregation for performance comparison with Pandas
 - Customer segmentation using RFM analysis
-- Logging and pipeline error handling
+- Logging
 - PostgreSQL migration
 
 ---

@@ -2,19 +2,26 @@ import os
 import pandas as pd
 
 
-def run_quality_checks():
+def run_quality_checks(file_path=None, reports_dir=None):
     """
     Loads dataset and performs data quality checks.
-    Saves a quality report to /reports.
+    Saves a quality report to reports_dir (default: /reports).
+    file_path defaults to data/dataset.csv.
     """
 
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    file_path = os.path.join(BASE_DIR, "data", "dataset.csv")
+    file_path = file_path or os.path.join(BASE_DIR, "data", "dataset.csv")
 
-    reports_dir = os.path.join(BASE_DIR, "reports")
+    reports_dir = reports_dir or os.path.join(BASE_DIR, "reports")
     os.makedirs(reports_dir, exist_ok=True)
 
-    df = pd.read_csv(file_path, encoding="ISO-8859-1")
+    try:
+        df = pd.read_csv(file_path, encoding="ISO-8859-1")
+    except FileNotFoundError:
+        raise FileNotFoundError(f"Dataset not found at {file_path}.") from None
+    missing = [c for c in ("InvoiceDate", "Quantity", "UnitPrice") if c not in df.columns]
+    if missing:
+        raise ValueError(f"Dataset is missing required columns: {missing}")
     df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"], errors="coerce")
 
     report_lines = []
@@ -47,3 +54,13 @@ def run_quality_checks():
     print("Data quality report generated.")
 
     return df
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run data quality checks.")
+    parser.add_argument("--csv", help="input CSV (default data/dataset.csv)")
+    parser.add_argument("--reports-dir", help="output folder (default reports/)")
+    args = parser.parse_args()
+    run_quality_checks(args.csv, args.reports_dir)

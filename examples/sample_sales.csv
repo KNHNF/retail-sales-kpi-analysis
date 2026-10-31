@@ -1,0 +1,7 @@
+InvoiceNo,StockCode,Description,Quantity,InvoiceDate,UnitPrice,CustomerID,Country
+1001,A1,Synthetic mug,4,2011-01-05 09:00:00,2.50,1,United Kingdom
+1002,A2,Synthetic lamp,1,2011-01-20 12:30:00,10.00,2,France
+C1003,A1,Synthetic mug,-1,2011-02-02 10:00:00,2.50,1,United Kingdom
+1004,A3,Synthetic card,10,2011-02-14 15:45:00,0.50,,United Kingdom
+1005,A2,Synthetic lamp,2,2011-03-01 11:00:00,0.00,3,Germany
+1001,A1,Synthetic mug,4,2011-01-05 09:00:00,2.50,1,United Kingdom
