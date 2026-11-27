@@ -140,12 +140,43 @@ The pipeline runs automated checks after loading:
 
 ---
 
+## KPI review findings
+
+A review of the KPI definitions found the following. Reported results were not changed.
+
+1. **Two revenue definitions.** `src/generate_report.py` keeps rows with a missing CustomerID and rows with UnitPrice <= 0. `streamlit_app.py` drops both. The report total (£10,644,560.42) and the dashboard total therefore differ. The dashboard header hard-codes "~£10.6M", which matches the report, not the dashboard filter. Draft, check: confirm the dashboard figure by running it on the dataset.
+2. **Non-merchandise lines in the top products.** DOTCOM POSTAGE, POSTAGE and Manual appear in the reported top 10. They are charges, not products. The new chart marks them in red.
+3. **README "Transactions (cleaned) ~400K"** matches the dashboard filter, not the report filter, which keeps roughly 530K rows. Draft, check.
+4. **Negative prices.** README lists "negative quantity and price filtering", but the report only filters quantity. Zero-price rows add no revenue, negative-price rows reduce it.
+5. **Cancellation filter** removes `C` invoices and Quantity <= 0 rows. Returns not linked to a `C` invoice are removed only by the quantity rule.
+6. **Partial final month.** December 2011 is much lower than November. It may be a partial month. Draft, check.
+7. **Report encoding.** `reports/sales_kpi_report.txt` was written without an explicit encoding, so the pound sign can appear garbled on some systems.
+
+The reported figures are internally consistent: monthly and country totals both sum to the reported total (see `tests/test_report_consistency.py`).
+
+## Data dictionary
+
+See [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
+
+## Improved chart set
+
+Generated from the reported figures with `python src/make_charts.py`, written to `outputs/charts/`. Same palette, GBP axes, labelled axes and source note on every chart.
+
+![Monthly revenue](outputs/charts/monthly_revenue.png)
+![Top 10 lines](outputs/charts/top_10_products.png)
+![Top 10 countries](outputs/charts/top_10_countries.png)
+![Top 10 countries excluding UK](outputs/charts/top_10_countries_ex_uk.png)
+
+---
+
 ## Limitations
 
 - Dataset is historical (2010-2011)
 - No customer-level segmentation or cohort analysis
 - No product category hierarchy
 - No currency conversion
+- Revenue is gross of returns that are not marked as cancellations
+- KPIs are totals only: no averages, order counts or customer metrics
 - MySQL schema is intentionally simple for demonstration purposes
 
 ---
