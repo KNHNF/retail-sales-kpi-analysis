@@ -65,7 +65,7 @@ set_style()
 
 # SIDEBAR
 st.sidebar.header("📊 Retail KPI Dashboard")
-st.sidebar.markdown("**Dataset:** Online Retail 2010–2011")
+st.sidebar.markdown("**Dataset:** Online Retail 2010 to 2011")
 st.sidebar.markdown("---")
 
 uploaded_file = st.sidebar.file_uploader(
@@ -225,7 +225,7 @@ with col_r2:
     | Countries | {fdf['Country'].nunique()} |
     | Unique products | {fdf['Description'].nunique():,} |
     | Unique customers | {fdf['CustomerID'].nunique():,} |
-    | Date range | {fdf['Month'].min()} → {fdf['Month'].max()} |
+    | Date range | {fdf['Month'].min()} to {fdf['Month'].max()} |
     | Null CustomerIDs dropped | ✓ |
     | Negative quantities removed | ✓ |
     """)
@@ -240,4 +240,4 @@ with st.expander("View transaction sample (first 500 rows)"):
     )
 
 st.markdown("---")
-st.caption("Data: Online Retail Dataset (UCI / Kaggle) · 2010–2011 · Built by Karan Homayounfar")
+st.caption("Data: Online Retail Dataset (UCI / Kaggle) · 2010 to 2011 · Built by Karan Homayounfar")
