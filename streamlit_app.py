@@ -79,7 +79,7 @@ if data is None:
     st.info("""
     **Upload the dataset to get started.**
 
-    This dashboard analyses ~500K retail transactions (£10.6M revenue) across 38 countries.
+    This dashboard analyses ~540K retail transactions (£8.9M revenue after cleaning) across 37 countries.
 
     1. Download the dataset from Kaggle (link in sidebar)
     2. Upload the CSV using the sidebar uploader
@@ -94,8 +94,8 @@ if data is None:
 
     st.markdown("---")
     col1, col2, col3 = st.columns(3)
-    col1.metric("Total Revenue", "~£10.6M")
-    col2.metric("Countries", "38")
+    col1.metric("Total Revenue", "~£8.9M")
+    col2.metric("Countries", "37")
     col3.metric("Transactions", "~400K (cleaned)")
     st.stop()
 

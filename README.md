@@ -7,7 +7,7 @@
 
 End-to-end data engineering and analytics pipeline that transforms raw retail transactions into validated, structured, and business-ready insights. Covers ingestion, cleaning, MySQL storage, automated data quality checks, KPI generation, and visual reporting.
 
-**Dataset:** Online Retail 2010-2011 · ~500K transactions · £10.6M revenue · 38 countries
+**Dataset:** Online Retail 2010-2011 · ~540K raw transactions · £8.9M revenue after cleaning · 37 countries
 
 ---
 
@@ -40,11 +40,13 @@ reports/               summary report
 
 | Metric | Value |
 |---|---|
-| Total revenue | ~£10.6M |
+| Total revenue | ~£8.9M |
 | Transactions (cleaned) | ~400K |
-| Countries | 38 |
+| Countries | 37 |
 | Top revenue source | United Kingdom |
 | Seasonal peak | Q4 (Oct-Dec) |
+
+These are the dashboard figures, which leave out rows without a customer ID. The `src/` pipeline report and the charts below keep those rows, so they show about £10.6M.
 
 ---
 
