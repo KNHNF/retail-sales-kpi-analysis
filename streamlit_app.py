@@ -5,6 +5,8 @@ import matplotlib.ticker as mticker
 import numpy as np
 import io
 
+from src.dashboard_clean import clean
+
 # PAGE CONFIG
 st.set_page_config(
     page_title="Retail KPI Dashboard",
@@ -35,17 +37,7 @@ def load_data(uploaded=None):
         except FileNotFoundError:
             return None
 
-    # Clean
-    df.columns = df.columns.str.strip()
-    df['InvoiceDate'] = pd.to_datetime(df['InvoiceDate'], dayfirst=True, errors='coerce')
-    df = df.dropna(subset=['CustomerID', 'InvoiceDate'])
-    df = df[df['Quantity'] > 0]
-    df = df[df['UnitPrice'] > 0]
-    df = df[~df['InvoiceNo'].astype(str).str.startswith('C')]  # remove cancellations
-    df['Revenue'] = df['Quantity'] * df['UnitPrice']
-    df['YearMonth'] = df['InvoiceDate'].dt.to_period('M')
-    df['Month'] = df['InvoiceDate'].dt.to_period('M').astype(str)
-    return df
+    return clean(df)
 
 # CHART STYLE
 def set_style():
@@ -80,9 +72,9 @@ st.sidebar.markdown("""
 """)
 
 # LOAD 
-df = load_data(uploaded_file)
+data = load_data(uploaded_file)
 
-if df is None:
+if data is None:
     st.title("📊 Retail Sales KPI Dashboard")
     st.info("""
     **Upload the dataset to get started.**
@@ -107,6 +99,8 @@ if df is None:
     col3.metric("Transactions", "~400K (cleaned)")
     st.stop()
 
+raw, df = data
+
 # FILTERS
 st.sidebar.markdown("---")
 st.sidebar.subheader("Filters")
@@ -123,14 +117,17 @@ date_range = st.sidebar.select_slider(
 selected_countries = st.sidebar.multiselect(
     "Countries",
     options=all_countries,
-    default=all_countries[:10] if len(all_countries) > 10 else all_countries
+    placeholder="All countries"
 )
 
 # Apply filters
-mask = (df['Month'] >= date_range[0]) & (df['Month'] <= date_range[1])
-if selected_countries:
-    mask &= df['Country'].isin(selected_countries)
-fdf = df[mask]
+def apply_filters(frame):
+    mask = frame['Month'].between(*date_range)
+    if selected_countries:
+        mask &= frame['Country'].isin(selected_countries)
+    return frame[mask]
+
+fdf = apply_filters(df)
 
 if fdf.empty:
     st.warning("No data for selected filters.")
@@ -212,9 +209,10 @@ with col_l2:
 
 with col_r2:
     st.subheader("Data Quality Summary")
-    raw_count = len(df[df['Month'] >= date_range[0]])
+    fraw = apply_filters(raw)
+    raw_count = len(fraw)
     clean_count = len(fdf)
-    cancelled = len(df[df['InvoiceNo'].astype(str).str.startswith('C')])
+    cancelled = fraw['InvoiceNo'].astype(str).str.startswith('C').sum()
 
     st.markdown(f"""
     | Check | Value |

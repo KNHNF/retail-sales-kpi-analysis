@@ -11,6 +11,7 @@ import pandas as pd
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
 
+import dashboard_clean
 import data_quality
 import generate_report
 import load_data
@@ -91,6 +92,27 @@ class PipelineTests(unittest.TestCase):
         connection.commit.assert_called_once()
         cursor.close.assert_called_once()
         connection.close.assert_called_once()
+
+    def test_dashboard_parses_iso_and_day_first_dates_and_keeps_raw_rows(self) -> None:
+        for dates in (
+            ["2010-12-01 08:26:00", "2011-02-03 09:00:00"],
+            ["01/12/2010 08:26", "03/02/2011 09:00"],
+        ):
+            frame = pd.DataFrame(
+                {
+                    "InvoiceNo": ["100", "C101"],
+                    "Quantity": [2, -1],
+                    "UnitPrice": [3.5, 3.5],
+                    "CustomerID": [12345, 12345],
+                    "InvoiceDate": dates,
+                }
+            )
+
+            raw, cleaned = dashboard_clean.clean(frame)
+
+            self.assertEqual(list(raw["Month"]), ["2010-12", "2011-02"])
+            self.assertEqual(len(cleaned), 1)
+            self.assertEqual(cleaned["Revenue"].sum(), 7.0)
 
 
 if __name__ == "__main__":
